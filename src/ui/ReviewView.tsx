@@ -61,7 +61,7 @@ export function ReviewView({ episode, onBack }: { episode: Episode; onBack(): vo
   const { t } = useI18n(messages);
   const { data, jobs, notices } = useRuntime();
   useEpisodeNoticeSurface(candidate => candidate.id === episode.id);
-  useEffect(() => notices.dismissReview(episode.id), [notices, episode.id]);
+  useEffect(() => notices.dismiss(episode.id), [notices, episode.id]);
   const [draft, setDraft] = useState<Draft>(() => episode.draft!);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

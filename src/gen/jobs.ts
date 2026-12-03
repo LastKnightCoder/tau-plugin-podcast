@@ -417,7 +417,7 @@ export function createJobs(
     },
     async confirmReview(id, draft) {
       await data.patch(id, () => ({ draft, status: "synth", error: null }));
-      notices.dismissReview(id);
+      notices.dismiss(id);
       enqueue(id);
     },
     async resume(id) {
@@ -442,7 +442,7 @@ export function createJobs(
       if (!episode.audio) await data.remove(id);
       else
         await data.patch(id, () => ({ status: "ready", error: null, progress: null, draft: null }));
-      notices.dismissReview(id);
+      notices.dismiss(id);
     },
     async redoLine(id, index, text, original) {
       if (controllers.has(id)) throw new Error("这期播客正在处理");

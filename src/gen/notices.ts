@@ -14,18 +14,18 @@ export function createEpisodeNotices(
   libraryPage: () => PluginPageHandle | undefined
 ) {
   const surfaces = new Set<(episode: Episode) => boolean>();
-  const pendingReviews = new Map<string, Disposable>();
+  const pendingNotices = new Map<string, Disposable>();
 
-  function dismissReview(id: string) {
-    const notice = pendingReviews.get(id);
-    pendingReviews.delete(id);
+  function dismiss(id: string) {
+    const notice = pendingNotices.get(id);
+    pendingNotices.delete(id);
     void notice?.dispose();
   }
 
   context.events.on(["entity.deleted", "workspace.reset"], event => {
     if (event.type === "workspace.reset") {
-      for (const id of pendingReviews.keys()) dismissReview(id);
-    } else if (event.id) dismissReview(event.id);
+      for (const id of pendingNotices.keys()) dismiss(id);
+    } else if (event.id) dismiss(event.id);
   });
 
   const t = context.i18n.t;
@@ -35,7 +35,7 @@ export function createEpisodeNotices(
     status: "review" | "ready" | "failed",
     errorMessage?: string
   ) {
-    dismissReview(episode.id);
+    dismiss(episode.id);
     if (context.signal.aborted) return;
 
     const review = status === "review";
@@ -73,7 +73,7 @@ export function createEpisodeNotices(
         actions: [action],
       };
       const notice = context.notifications.send(options);
-      if (review) pendingReviews.set(episode.id, notice);
+      if (review || failed) pendingNotices.set(episode.id, notice);
     } catch (error) {
       if (!context.signal.aborted) console.error("[播客] 发送通知失败", error);
     }
@@ -81,7 +81,7 @@ export function createEpisodeNotices(
 
   return {
     announce,
-    dismissReview,
+    dismiss,
     trackSurface(matches: (episode: Episode) => boolean) {
       surfaces.add(matches);
       return () => {
