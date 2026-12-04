@@ -1,5 +1,5 @@
 /**
- * 播客的数据形状：卡片、文章、项目文档一篇一期（实体 episode，key 为原文引用）；Notebook 每次生成一期
+ * 播客的数据形状：卡片、文章、项目文档一篇一期（实体 episode，key 为原文稳定身份）；Notebook 每次生成一期
  * （key 为 notebook:<ID>:<UUID>，由 Tau 建 output 关联挂到 Notebook）。可读脚本写进实体正文供搜索与 @ 引用，
  * 播放用的结构化数据放 meta。重新生成期间旧音频照常可听：新稿放 draft，合成成功后才替换。
  */

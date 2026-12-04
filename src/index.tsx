@@ -14,6 +14,7 @@ import { LibraryPage } from "./ui/LibraryPage";
 import { NotebookEpisodeView, NotebookOptions } from "./ui/NotebookOutput";
 import { readForm, saveForm } from "./ui/PodcastOptions";
 import { SourcePanel } from "./ui/SourcePanel";
+import { episodeStorage } from "./data/storage";
 
 declare const __PLUGIN_META__: { id: string; name: string; version: string };
 
@@ -35,6 +36,7 @@ export default definePlugin({
         icon: Podcast,
         open: { page: PAGE_ID, params: entity => ({ episode: entity.id }) },
         indexes: EPISODE_INDEXES,
+        storage: episodeStorage(context),
       });
       const page = context.pages.register({
         id: PAGE_ID,

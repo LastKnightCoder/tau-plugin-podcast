@@ -1,6 +1,49 @@
 import { describe, expect, it } from "vitest";
 import { lineAt, parseScript, retime } from "../gen/script";
 import type { Speaker } from "../data/model";
+import type { PluginContext, PluginEntityRef } from "@tau/plugins";
+import { episodeStorage } from "../data/storage";
+
+it("旧播客改用原文稳定键并保留完整元数据，删除原文和 Notebook 保留原键", async () => {
+  const context = {
+    app: {
+      describe: async (refs: readonly PluginEntityRef[]) =>
+        refs.map(ref =>
+          ref.id === "999"
+            ? { ref, status: "missing" as const }
+            : { ref, status: "ok" as const, title: "原文", identity: "stable-source" }
+        ),
+    },
+  } as Pick<PluginContext, "app">;
+  const migrate = episodeStorage(context).migrate!;
+  const input = {
+    id: "old",
+    key: "card:7",
+    raw: '{"source":{"kind":"card","id":"7"},"audio":{"url":"/old/audio.wav"},"unknown":{"keep":true}}',
+    version: 0,
+    revision: "original",
+  };
+  expect(await migrate(input)).toEqual({
+    key: "stable-source",
+    value: {
+      source: { kind: "card", id: "7" },
+      audio: { url: "/old/audio.wav" },
+      unknown: { keep: true },
+    },
+  });
+  const deleted = await migrate({
+    ...input,
+    raw: '{"source":{"kind":"card","id":"999"},"unknown":7}',
+  });
+  expect(deleted).toEqual({ value: { source: { kind: "card", id: "999" }, unknown: 7 } });
+  const notebook = await migrate({
+    ...input,
+    key: "notebook:7:uuid",
+    raw: '{"source":{"kind":"notebook","id":"7"}}',
+  });
+  expect(notebook).toEqual({ value: { source: { kind: "notebook", id: "7" } } });
+  await expect(migrate({ ...input, version: 2 })).rejects.toThrow();
+});
 
 const speakers: Speaker[] = [
   { name: "林舟", voiceId: "m", voiceName: "温润男声", tone: 2 },

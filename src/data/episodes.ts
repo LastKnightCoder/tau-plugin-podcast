@@ -8,11 +8,11 @@ import {
   episodeMeta,
   readEpisode,
   scriptMarkdown,
-  sourceKey,
   type Episode,
   type GenerationOptions,
   type SourceKind,
 } from "./model";
+import { episodeSourceIdentity } from "./storage";
 
 export interface EpisodeData {
   find(source: PluginEntityRef): Promise<Episode | null>;
@@ -42,7 +42,9 @@ export function createEpisodeData(context: PluginContext): EpisodeData {
   };
   return {
     async find(source) {
-      const entity = await entities.find(EPISODE_KIND, sourceKey(source));
+      const key = await episodeSourceIdentity(context, source);
+      if (!key) return null;
+      const entity = await entities.find(EPISODE_KIND, key);
       return entity ? readEpisode(entity) : null;
     },
     get,
@@ -68,9 +70,11 @@ export function createEpisodeData(context: PluginContext): EpisodeData {
       return page.items.flatMap(entity => readEpisode(entity) ?? []);
     },
     async create({ source, sourceTitle, options, key }) {
+      const identity = key ?? await episodeSourceIdentity(context, source);
+      if (!identity) throw new Error("播客原文已删除，请重新选择");
       const entity = await entities.create({
         kind: EPISODE_KIND,
-        key: key ?? sourceKey(source),
+        key: identity,
         title: sourceTitle || "未命名播客",
         meta: episodeMeta({
           source,
