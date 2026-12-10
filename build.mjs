@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { buildPortablePluginManifest, PORTABLE_SHARED_MODULES } from "@tau/plugins/portable";
 import { build } from "esbuild";
 import { compile } from "@tailwindcss/node";
@@ -29,6 +30,16 @@ function parseLocalizedReadmeFilename(fileName) {
     return null;
   }
 }
+
+const dependencyResolver = createRequire(import.meta.url);
+const bundledSdk = {
+  name: "bundled-sdk-helpers",
+  setup(builder) {
+    builder.onResolve({ filter: /^@tau\/plugins\// }, args => {
+      return { path: dependencyResolver.resolve(args.path, { paths: [args.resolveDir] }) };
+    });
+  },
+};
 
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 
@@ -94,8 +105,7 @@ try {
     if (!locale) continue;
     if ((await lstat(entry.name)).isSymbolicLink() || !entry.isFile())
       throw new Error(`多语言说明必须是普通文件：${entry.name}`);
-    if (localizedReadmes.has(locale))
-      throw new Error(`多语言说明存在重复语言：${entry.name}`);
+    if (localizedReadmes.has(locale)) throw new Error(`多语言说明存在重复语言：${entry.name}`);
     const content = await readFile(entry.name, "utf8");
     if (!content.trim()) throw new Error(`${entry.name} 不能为空`);
     localizedReadmes.set(locale, entry.name);
@@ -119,6 +129,7 @@ try {
     jsx: "automatic",
     minify: true,
     external: shared,
+    plugins: [bundledSdk],
     metafile: true,
     loader: { ".svg": "dataurl" },
     define: {

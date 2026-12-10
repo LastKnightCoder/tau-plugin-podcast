@@ -1,3 +1,4 @@
+import { observePluginStorage } from "@tau/plugins/storage-observer";
 /**
  * Notebook 输出：Tau 的生成对话框里放的选项区（与卡片入口同一套表单，「额外要求」由 Tau 提供），
  * 以及产物在 Notebook 阅读区里的显示（单期详情，不带「全部播客」返回）。
@@ -36,17 +37,18 @@ export function NotebookOptions({
 }: PluginNotebookOutputOptionsProps) {
   const { t } = useI18n(messages);
   const [form, setForm] = useState<PodcastForm | null>(null);
+  const dirty = useRef(false);
   const voices = useVoices(context, true);
   const report = useRef({ onChange, setBlocker });
   report.current = { onChange, setBlocker };
 
   useEffect(() => {
-    let active = true;
-    void context.storage.get(OPTIONS_KEY).then(saved => {
-      if (active) setForm(readForm(saved));
+    dirty.current = false;
+    const observer = observePluginStorage(context, [OPTIONS_KEY], snapshot => {
+      if (!dirty.current) setForm(readForm(snapshot.get(OPTIONS_KEY)));
     });
     return () => {
-      active = false;
+      void observer.dispose();
     };
   }, [context]);
 
@@ -65,7 +67,14 @@ export function NotebookOptions({
   if (voices.kind === "loading" || !form) return <VoicesLoading />;
   return (
     <div className="pc:flex pc:flex-col pc:gap-4">
-      <PodcastOptionsForm form={form} onChange={setForm} voices={voices} />
+      <PodcastOptionsForm
+        form={form}
+        onChange={value => {
+          dirty.current = true;
+          setForm(value);
+        }}
+        voices={voices}
+      />
     </div>
   );
 }

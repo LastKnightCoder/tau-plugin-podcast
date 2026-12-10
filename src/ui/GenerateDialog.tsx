@@ -1,3 +1,4 @@
+import { observePluginStorage } from "@tau/plugins/storage-observer";
 /**
  * 卡片、文章、项目文档的生成对话框：只问形式、谁来说、多长；标题由 AI 起。
  * 打开时检查脚本模型与语音服务，缺哪个就只显示对应的引导；「生成」后立即关闭，任务在后台跑。
@@ -44,6 +45,7 @@ export function GenerateDialog({
   const [model, setModel] = useState<"loading" | "missing" | "ok">("loading");
   const [form, setForm] = useState<PodcastForm>(() => readForm(undefined));
   const [focus, setFocus] = useState("");
+  const dirty = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const voices = useVoices(context, open && model === "ok");
   // 查询刷新会换掉 episode 对象；对话框只在打开时读一次，不因刷新重置表单
@@ -54,6 +56,7 @@ export function GenerateDialog({
   useEffect(() => {
     if (!open) return;
     let active = true;
+    dirty.current = false;
     setModel("loading");
     void (async () => {
       const initial = episodeRef.current;
@@ -66,6 +69,16 @@ export function GenerateDialog({
     })();
     return () => {
       active = false;
+    };
+  }, [open, context, episodeId]);
+
+  useEffect(() => {
+    if (!open || episodeId) return;
+    const observer = observePluginStorage(context, [OPTIONS_KEY], snapshot => {
+      if (!dirty.current) setForm(readForm(snapshot.get(OPTIONS_KEY)));
+    });
+    return () => {
+      void observer.dispose();
     };
   }, [open, context, episodeId]);
 
@@ -163,7 +176,10 @@ export function GenerateDialog({
           ) : (
             <PodcastOptionsForm
               form={form}
-              onChange={setForm}
+              onChange={value => {
+                dirty.current = true;
+                setForm(value);
+              }}
               voices={voices}
               extra={
                 <Field label={t("options.focus")} hint={t("options.focusHint")}>
@@ -172,7 +188,10 @@ export function GenerateDialog({
                     value={focus}
                     maxLength={200}
                     placeholder={t("options.focusPlaceholder")}
-                    onChange={event => setFocus(event.target.value)}
+                    onChange={event => {
+                      dirty.current = true;
+                      setFocus(event.target.value);
+                    }}
                   />
                 </Field>
               }

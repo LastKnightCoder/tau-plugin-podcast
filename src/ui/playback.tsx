@@ -1,3 +1,4 @@
+import { observePluginStorage } from "@tau/plugins/storage-observer";
 /**
  * 播放：音频地址经宿主 useResource 解析（本地库、远端存储、缓存），一个页面一个 <audio>。
  * 远端音频边下边播：点了播放到出声前、播放中途缓冲时 loading 为真，数据到了自动开播。
@@ -84,10 +85,15 @@ export function usePlayback(url: string | null, fallbackDuration = 0): Playback 
   }, [loading, url]);
 
   useEffect(() => {
-    void context.storage.get(RATE_KEY).then(value => {
-      if (typeof value === "number" && RATES.includes(value as (typeof RATES)[number]))
-        setRateState(value);
+    const observer = observePluginStorage(context, [RATE_KEY], snapshot => {
+      const value = snapshot.get(RATE_KEY);
+      setRateState(
+        typeof value === "number" && RATES.includes(value as (typeof RATES)[number]) ? value : 1
+      );
     });
+    return () => {
+      void observer.dispose();
+    };
   }, [context]);
   useEffect(() => {
     if (ref.current) ref.current.playbackRate = rate;
