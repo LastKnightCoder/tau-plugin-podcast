@@ -29,7 +29,6 @@ export default definePlugin({
   create: () => ({
     activate(context) {
       const t = context.i18n.t;
-      const runtime = createRuntime(context);
       context.entities.registerKind({
         kind: EPISODE_KIND,
         label: "播客",
@@ -38,6 +37,7 @@ export default definePlugin({
         indexes: EPISODE_INDEXES,
         storage: episodeStorage(context),
       });
+      const runtime = createRuntime(context);
       const page = context.pages.register({
         id: PAGE_ID,
         title: messages.ref("page.title"),
