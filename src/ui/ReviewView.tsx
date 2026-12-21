@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, AudioLines, ChevronDown, Plus, X } from "lucide-react";
 import { useI18n } from "@tau/plugins";
-import { Button, IconButton, Menu, cn, toast } from "@tau/ui";
+import { Textarea, Button, IconButton, Menu, cn, toast } from "@tau/ui";
 import type { Draft, Episode, ScriptLine } from "../data/model";
 import { messages } from "../i18n";
 import { useEpisodeNoticeSurface, useRuntime } from "../runtime";
@@ -47,11 +47,13 @@ function ScriptTextarea({ value, onChange }: { value: string; onChange(value: st
   }, []);
 
   return (
-    <textarea
+    <Textarea
+      data-unstyled
       ref={ref}
       rows={1}
       value={value}
-      onChange={event => onChange(event.target.value)}
+      onInput={event => fitTextareaHeight(event.currentTarget)}
+      onChange={event => onChange(event.currentTarget.value)}
       className="pc:text-ink-1 pc:focus:bg-surface pc:focus:shadow-[0_0_0_1px_var(--tau-accent),var(--tau-focus-ring)] pc:w-full pc:resize-none pc:overflow-hidden pc:rounded-[6px] pc:border-0 pc:bg-transparent pc:px-1.5 pc:py-px pc:leading-[1.75] pc:outline-none"
     />
   );

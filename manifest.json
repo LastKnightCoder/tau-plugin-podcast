@@ -17,10 +17,10 @@
     }
   },
   "permissions": ["cards:read", "articles:read", "documents:read", "tts:synthesize"],
-  "version": "0.3.8",
+  "version": "0.3.9",
   "targets": {
     "desktop": {
-      "minAppVersion": "0.77.0"
+      "minAppVersion": "0.78.1"
     }
   }
 }

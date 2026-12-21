@@ -16,7 +16,7 @@ import {
   RotateCw,
 } from "lucide-react";
 import { useI18n, type PluginEntityDescription } from "@tau/plugins";
-import { Button, IconButton, Spinner, Tooltip, cn, toast } from "@tau/ui";
+import { Input, Textarea, Button, IconButton, Spinner, Tooltip, cn, toast } from "@tau/ui";
 import type { Episode } from "../data/model";
 import { messages } from "../i18n";
 import { lineAt } from "../gen/script";
@@ -145,7 +145,8 @@ export function DetailView({
       </div>
 
       {renaming ? (
-        <input
+        <Input
+          data-unstyled
           autoFocus
           defaultValue={episode.title}
           maxLength={100}
@@ -321,7 +322,8 @@ export function DetailView({
               </div>
               {isEditing ? (
                 <>
-                  <textarea
+                  <Textarea
+                    data-unstyled
                     autoFocus
                     rows={3}
                     value={editing.text}
